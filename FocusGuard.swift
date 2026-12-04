@@ -111,16 +111,44 @@ func raiseWindow(titled title: String) {
 }
 
 // Is a text-entry element focused in the front app? (a field, a text area, an editable web field, a terminal)
-func textFocused() -> Bool {
+var lastAnswerKnown = false                          // did the app say what's focused? (Chrome often says nothing)
+func pasteNow() {                                    // Command V, marked as ours
+    let src = CGEventSource(stateID: .hidSystemState)
+    for down in [true, false] {
+        if let e = CGEvent(keyboardEventSource: src, virtualKey: 9, keyDown: down) {
+            e.flags = .maskCommand
+            e.setIntegerValueField(.eventSourceUserData, value: 0x46474644)
+            e.post(tap: .cghidEventTap)
+        }
+    }
+}
+func textFocused(timeout: Float = 0.15) -> Bool {
+    lastAnswerKnown = false
     let sys = AXUIElementCreateSystemWide()
-    AXUIElementSetMessagingTimeout(sys, 0.15)        // a slow or hung app never makes us wait (macOS default: 6 s)
+    AXUIElementSetMessagingTimeout(sys, timeout)     // a slow or hung app never makes us wait long (macOS default: 6 s)
     var focused: AnyObject?
-    guard AXUIElementCopyAttributeValue(sys, kAXFocusedUIElementAttribute as CFString, &focused) == .success,
-          let el = focused else { return false }
+    // ask the front app itself first: Chrome often gives the Mac-wide question no answer
+    // (the front app asked of macOS itself: NSWorkspace's answer can lag behind a click)
+    var appRef: AnyObject?
+    if AXUIElementCopyAttributeValue(sys, kAXFocusedApplicationAttribute as CFString, &appRef) == .success, let a = appRef {
+        let ae = a as! AXUIElement
+        AXUIElementSetMessagingTimeout(ae, timeout)
+        if timeout > 1 { var pid: pid_t = 0; AXUIElementGetPid(ae, &pid); AXUIElementSetAttributeValue(ae, "AXManualAccessibility" as CFString, kCFBooleanTrue); dlog("front pid=\(pid)") }
+        AXUIElementCopyAttributeValue(ae, kAXFocusedUIElementAttribute as CFString, &focused)
+    } else if let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier {
+        let ae = AXUIElementCreateApplication(pid)
+        AXUIElementSetMessagingTimeout(ae, timeout)
+        if timeout > 1 { AXUIElementSetAttributeValue(ae, "AXManualAccessibility" as CFString, kCFBooleanTrue); dlog("front (workspace) pid=\(pid)") }
+        AXUIElementCopyAttributeValue(ae, kAXFocusedUIElementAttribute as CFString, &focused)
+    }
+    if focused == nil { AXUIElementCopyAttributeValue(sys, kAXFocusedUIElementAttribute as CFString, &focused) }
+    guard let el = focused else { if timeout > 1 { dlog("no focused element") }; return false }
     let e = el as! AXUIElement
+    lastAnswerKnown = true
     var role: AnyObject?
     AXUIElementCopyAttributeValue(e, kAXRoleAttribute as CFString, &role)
     let r = role as? String ?? ""
+    if timeout > 1 { dlog("focused role=\(r)") }
     if ["AXTextField", "AXTextArea", "AXComboBox", "AXSearchField", "AXSecureTextField"].contains(r) { return true }
     var settable: DarwinBoolean = false
     if AXUIElementIsAttributeSettable(e, kAXValueAttribute as CFString, &settable) == .success, settable.boolValue {
@@ -154,6 +182,13 @@ func typeText(_ s: String) {
 // The keyboard handler never asks an app anything (a slow answer there froze all typing on the Mac, 2026-12-04):
 // a background thread keeps this answer fresh, and a click or an app switch refreshes it at once.
 var textFocusedCache = false
+let debugLog = ProcessInfo.processInfo.environment["FG_DEBUG"] != nil || FileManager.default.fileExists(atPath: "/tmp/fg-debug")
+func dlog(_ m: String) {
+    guard debugLog else { return }
+    let line = "\(Date()) \(m)\n"
+    if let h = FileHandle(forWritingAtPath: "/tmp/fg-debug.log") { h.seekToEndOfFile(); h.write(line.data(using: .utf8)!); h.closeFile() }
+    else { try? line.write(toFile: "/tmp/fg-debug.log", atomically: true, encoding: .utf8) }
+}
 let axQueue = DispatchQueue(label: "focusguard.ax", qos: .userInteractive)
 var axBusy = false
 func refreshTextFocused() {
@@ -162,6 +197,7 @@ func refreshTextFocused() {
     axQueue.async { let v = textFocused(); DispatchQueue.main.async { textFocusedCache = v; axBusy = false } }
 }
 
+var stayID = 0                                      // the current click-to-stay (a newer one replaces it)
 var pendingID = 0                                   // the current warning (a click cancels it)
 var warning = false                                 // true only while it waits for a click
 
@@ -189,16 +225,29 @@ func stayHere() {
     buffer.removeAll()
     resting = true
     synth.stopSpeaking()
-    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { refreshTextFocused() }
-    DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
-        if text.isEmpty { synth.startSpeaking("Staying."); return }
-        if textFocusedCache {
-            typeText(text)
-            synth.startSpeaking("Staying.")
-        } else {
-            NSPasteboard.general.clearContents()
-            NSPasteboard.general.setString(text, forType: .string)
-            synth.startSpeaking("Staying. Command V pastes it.")
+    if text.isEmpty { synth.startSpeaking("Staying."); return }
+    stayID += 1
+    let myID = stayID
+    // once the click has landed, a full answer (asked off the keyboard path, so typing never waits on it)
+    axQueue.asyncAfter(deadline: .now() + 0.4) {
+        // Chrome and Electron apps show what's in a web page only when asked: ask, then give them a moment
+        // Watch up to 6 s: the first click into another app may only bring it forward; a second click puts you in the box
+        var inBox = false
+        let until = Date().addingTimeInterval(6)
+        while !inBox && Date() < until && stayID == myID { inBox = textFocused(timeout: 1.0); if !inBox { usleep(200_000) } }
+        dlog("stay: text=\(text.debugDescription) inBox=\(inBox)")
+        AXUIElementSetMessagingTimeout(AXUIElementCreateSystemWide(), 0.15)
+        DispatchQueue.main.async {
+            textFocusedCache = inBox
+            if stayID != myID { return }
+            if inBox {
+                typeText(text)
+                synth.startSpeaking("Staying.")
+            } else {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(text, forType: .string)
+                synth.startSpeaking("Staying. Command V pastes it.")
+            }
         }
     }
 }
@@ -229,6 +278,7 @@ let callback: CGEventTapCallBack = { _, type, event, _ in
         return Unmanaged.passUnretained(event)
     }
     if type == .leftMouseDown || type == .rightMouseDown || type == .otherMouseDown {
+        dlog("click moving=\(moving) warning=\(warning) buffer=\(buffer)")
         if moving && warning { DispatchQueue.main.async { stayHere() } }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { refreshTextFocused() }
         return Unmanaged.passUnretained(event)        // the click itself goes through, always
@@ -242,6 +292,7 @@ let callback: CGEventTapCallBack = { _, type, event, _ in
         if event.getIntegerValueField(.keyboardEventAutorepeat) == 0 { DispatchQueue.main.async { togglePaused() } }
         return nil
     }
+    dlog("key paused=\(paused) moving=\(moving) front=\(frontBundle() ?? "-") textCache=\(textFocusedCache) resting=\(resting) flags=\(flags.rawValue)")
     if paused { return Unmanaged.passUnretained(event) }
     if flags.contains(.maskCommand) || flags.contains(.maskControl) || flags.contains(.maskAlternate) {
         return Unmanaged.passUnretained(event)        // shortcuts: never
@@ -262,6 +313,7 @@ let callback: CGEventTapCallBack = { _, type, event, _ in
         buffer.append(s == "\r" ? "" : s)
     }
     moving = true
+    dlog("caught key, buffer=\(buffer) front=\(frontBundle() ?? "-")")
     DispatchQueue.main.async { warnThenMove() }
     return nil
 }
