@@ -212,12 +212,17 @@ public static class FocusGuardWin
         pendingId++;
         warning = false;
         moving = false;
-        buffer.Clear();
+        string text = buffer.ToString();                // what you typed is kept: typed into the text box you clicked,
+        buffer.Clear();                                 // or put on the clipboard (Ctrl+V) if you clicked no text box
         stayApps.Clear();
         if (!string.IsNullOrEmpty(warnedApp)) stayApps.Add(warnedApp);
         After(400, () => stayApps.Add(FrontProcess()));   // the window the click landed on, too
         stayUntil = DateTime.Now.AddSeconds(60);
-        Speak("Staying.");
+        After(500, () => {
+            if (text.Length == 0) { Speak("Staying."); return; }
+            if (ComputeTextFocused()) { TypeText(text); Speak("Staying."); return; }
+            try { Clipboard.SetText(text); Speak("Staying. Control V pastes it."); } catch { Speak("Staying."); }
+        });
     }
 
     static void MoveFocus()

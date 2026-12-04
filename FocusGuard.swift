@@ -167,14 +167,27 @@ func warnThenMove() {
     }
 }
 
-func stayHere() {                                    // a click while warned: stay, quiet until you go back to VS Code
+// A click while warned: stay, quiet until you go back to VS Code. What you typed is kept: once the click has landed,
+// it is typed into the text box you clicked; clicked somewhere with no text box, it goes on the clipboard (Command V).
+func stayHere() {
     pendingID += 1
     warning = false
     moving = false
+    let text = buffer.joined()
     buffer.removeAll()
     resting = true
     synth.stopSpeaking()
-    synth.startSpeaking("Staying.")
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+        if text.isEmpty { synth.startSpeaking("Staying."); return }
+        if textFocused() {
+            typeText(text)
+            synth.startSpeaking("Staying.")
+        } else {
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(text, forType: .string)
+            synth.startSpeaking("Staying. Command V pastes it.")
+        }
+    }
 }
 
 func moveFocus() {

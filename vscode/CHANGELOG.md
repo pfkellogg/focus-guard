@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.1.5
+- Click to stay keeps what you typed: it is typed into the text box you clicked, or put on the clipboard (Command V / Control V) if you clicked no text box.
+
 ## 1.1.4
 - Shorter voice: "Outside. Click to stay." (was "Claude Code doesn't have focus. Click to stay here.") and "Staying."
 - The on/off key stands out: the menu bar reads Focus: ON ⌃⌥F, and the README starts with it.

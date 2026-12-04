@@ -12,7 +12,7 @@ that notices, and:
 
 1. **catches the keys** you typed, so they don't land in the wrong place;
 2. **says out loud:** "Outside. Click to stay.";
-3. **waits 4 seconds.** Click any mouse button to stay where you are ("Staying.", and it stays quiet until you
+3. **waits 4 seconds.** Click any mouse button to stay where you are: what you typed is kept, typed into the text box you clicked, or put on the clipboard if you clicked no text box (paste it with Command V) ("Staying.", and it stays quiet until you
    go back to VS Code yourself);
 4. if you don't click, it **brings VS Code to the front, puts the cursor in Claude Code**, and **types what you typed**
    there, so nothing has to be retyped.
