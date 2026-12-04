@@ -113,6 +113,7 @@ func raiseWindow(titled title: String) {
 // Is a text-entry element focused in the front app? (a field, a text area, an editable web field, a terminal)
 func textFocused() -> Bool {
     let sys = AXUIElementCreateSystemWide()
+    AXUIElementSetMessagingTimeout(sys, 0.15)        // a slow or hung app never makes us wait (macOS default: 6 s)
     var focused: AnyObject?
     guard AXUIElementCopyAttributeValue(sys, kAXFocusedUIElementAttribute as CFString, &focused) == .success,
           let el = focused else { return false }
@@ -150,6 +151,17 @@ func typeText(_ s: String) {
     }
 }
 
+// The keyboard handler never asks an app anything (a slow answer there froze all typing on the Mac, 2026-12-04):
+// a background thread keeps this answer fresh, and a click or an app switch refreshes it at once.
+var textFocusedCache = false
+let axQueue = DispatchQueue(label: "focusguard.ax", qos: .userInteractive)
+var axBusy = false
+func refreshTextFocused() {
+    if axBusy { return }
+    axBusy = true
+    axQueue.async { let v = textFocused(); DispatchQueue.main.async { textFocusedCache = v; axBusy = false } }
+}
+
 var pendingID = 0                                   // the current warning (a click cancels it)
 var warning = false                                 // true only while it waits for a click
 
@@ -177,9 +189,10 @@ func stayHere() {
     buffer.removeAll()
     resting = true
     synth.stopSpeaking()
-    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { refreshTextFocused() }
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
         if text.isEmpty { synth.startSpeaking("Staying."); return }
-        if textFocused() {
+        if textFocusedCache {
             typeText(text)
             synth.startSpeaking("Staying.")
         } else {
@@ -217,6 +230,7 @@ let callback: CGEventTapCallBack = { _, type, event, _ in
     }
     if type == .leftMouseDown || type == .rightMouseDown || type == .otherMouseDown {
         if moving && warning { DispatchQueue.main.async { stayHere() } }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { refreshTextFocused() }
         return Unmanaged.passUnretained(event)        // the click itself goes through, always
     }
     guard type == .keyDown else { return Unmanaged.passUnretained(event) }
@@ -240,7 +254,7 @@ let callback: CGEventTapCallBack = { _, type, event, _ in
         DispatchQueue.main.async { if let t = focusedWindowTitle() { lastWindowTitle = t } }
         return Unmanaged.passUnretained(event)
     }
-    if textFocused() { return Unmanaged.passUnretained(event) }
+    if textFocusedCache { return Unmanaged.passUnretained(event) }
     if resting { return Unmanaged.passUnretained(event) }   // you chose to stay: quiet until you go back to VS Code
     // typing into nothing: catch it, say so, move to Claude Code
     if let s = NSEvent(cgEvent: event)?.characters, !s.isEmpty,
@@ -291,6 +305,10 @@ NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didActiva
     let app = n.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
     if app?.bundleIdentifier == targetBundle { resting = false }
 }
+NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil,
+                                                  queue: .main) { _ in refreshTextFocused() }
+Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { _ in refreshTextFocused() }
+refreshTextFocused()
 let mask = CGEventMask(1 << CGEventType.keyDown.rawValue) | CGEventMask(1 << CGEventType.leftMouseDown.rawValue)
     | CGEventMask(1 << CGEventType.rightMouseDown.rawValue) | CGEventMask(1 << CGEventType.otherMouseDown.rawValue)
 tap = CGEvent.tapCreate(tap: .cgSessionEventTap, place: .headInsertEventTap, options: .defaultTap,
