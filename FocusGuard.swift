@@ -59,7 +59,7 @@ func focusClaudeInside() {
         }
     }
 }
-let message = "Claude Code doesn't have focus. Click to stay here."
+let message = "Outside. Click to stay."
 let graceSeconds = 4.0                              // a click within this long: stay where you are
 // After a click to stay: quiet everywhere until you go back to VS Code yourself (clicking into it, its terminal or
 // Claude Code). Then it watches again.
@@ -174,7 +174,7 @@ func stayHere() {                                    // a click while warned: st
     buffer.removeAll()
     resting = true
     synth.stopSpeaking()
-    synth.startSpeaking("Staying here.")
+    synth.startSpeaking("Staying.")
 }
 
 func moveFocus() {
@@ -240,8 +240,8 @@ let callback: CGEventTapCallBack = { _, type, event, _ in
 }
 
 func showState() {
-    statusItem?.button?.title = paused ? "Focus: OFF" : "Focus: ON"
-    statusItem?.button?.toolTip = "Focus Guard: click (or Control+Option+F) to turn it " + (paused ? "on" : "off")
+    statusItem?.button?.title = paused ? "Focus: OFF  ⌃⌥F" : "Focus: ON  ⌃⌥F"
+    statusItem?.button?.toolTip = "Control + Option + F (⌃⌥F), or click here, turns Focus Guard " + (paused ? "on" : "off")
 }
 func togglePaused() {
     paused.toggle()

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.4
+- Shorter voice: "Outside. Click to stay." (was "Claude Code doesn't have focus. Click to stay here.") and "Staying."
+- The on/off key stands out: the menu bar reads Focus: ON ⌃⌥F, and the README starts with it.
+
 ## 1.1.3
 - On/off switch (Mac): Control+Option+F, or click Focus: ON in the menu bar. It says "Focus Guard off" / "Focus Guard on".
 

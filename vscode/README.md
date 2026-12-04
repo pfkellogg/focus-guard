@@ -2,14 +2,18 @@
 
 **Typing into nothing? Focus Guard tells you out loud, and puts you back in Claude Code, keys and all.**
 
+> ### ⌃⌥F turns Focus Guard off and on
+> **Control + Option + F** (Mac), any time. Or click **Focus: ON ⌃⌥F** in the menu bar, top right.
+> It says "Focus Guard off." or "Focus Guard on." so you always know.
+
 You start typing a message to Claude Code, but Claude Code doesn't have the keyboard: the desktop, Finder or
 Explorer, or some other window does. Your words vanish, or worse, they press that app's shortcut keys.
 
 When the keys you type would go nowhere, Focus Guard:
 
 1. **catches them**, so they don't land in the wrong place;
-2. **says out loud:** "Claude Code doesn't have focus. Click to stay here.";
-3. **waits 4 seconds.** Click any mouse button to stay where you are ("Staying here.", and it stays quiet until you go
+2. **says out loud:** "Outside. Click to stay.";
+3. **waits 4 seconds.** Click any mouse button to stay where you are ("Staying.", and it stays quiet until you go
    back to VS Code yourself);
 4. if you don't click, it **brings VS Code to the front, puts the cursor in Claude Code**, and **types what you typed**
    there, so nothing has to be retyped.
@@ -21,8 +25,8 @@ into nothing is dropped, so a half-typed message is never sent by surprise.
 
 ## Turn it off and on
 
-Press **Control + Option + F**, or click **Focus: ON** in the menu bar (top right of the screen). Focus Guard says
-"Focus Guard off." and the menu bar shows **Focus: OFF**; do it again to turn it back on ("Focus Guard on.").
+Press **Control + Option + F**, or click **Focus: ON ⌃⌥F** in the menu bar (top right of the screen). Focus Guard says
+"Focus Guard off." and the menu bar shows **Focus: OFF ⌃⌥F**; do it again to turn it back on ("Focus Guard on.").
 Handy while you type somewhere it doesn't recognise as a text box. It starts on again after a restart. (Mac.)
 
 ## Claude Code in the terminal or the extension
