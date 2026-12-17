@@ -1,5 +1,5 @@
 // Focus Guard for Windows: when you start typing and the keys would go nowhere (VS Code, where Claude Code runs,
-// isn't in front and no text box has focus), it catches the keys, says "Outside. Click to stay.",
+// isn't in front and no text box has focus), it catches the keys, says "Out. Click.",
 // and waits 4 seconds: a mouse click keeps you where you are; otherwise it brings VS Code forward, puts the
 // cursor in Claude Code (ctrl+alt+shift+F19 terminal / F18 extension, contributed by the VS Code extension) and types
 // the keys there. Typing into a real text box and shortcuts (Ctrl, Alt, Win) are never touched. Return is dropped.
@@ -23,7 +23,7 @@ public static class FocusGuardWin
     const int WM_LBUTTONDOWN = 0x201, WM_RBUTTONDOWN = 0x204, WM_MBUTTONDOWN = 0x207, WM_XBUTTONDOWN = 0x20B;
     const uint LLKHF_INJECTED = 0x10;
     const uint INPUT_KEYBOARD = 1, KEYEVENTF_KEYUP = 2, KEYEVENTF_UNICODE = 4;
-    const string Message = "Outside. Click to stay.";
+    const string Message = "Out. Click.";
     const int GraceMs = 4000;
 
     delegate IntPtr HookProc(int n, IntPtr w, IntPtr l);

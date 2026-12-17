@@ -59,7 +59,7 @@ func focusClaudeInside() {
         }
     }
 }
-let message = "Outside. Click to stay."
+let message = "Out. Click."
 let graceSeconds = 4.0                              // a click within this long: stay where you are
 // After a click to stay: quiet everywhere until you go back to VS Code yourself (clicking into it, its terminal or
 // Claude Code). Then it watches again.

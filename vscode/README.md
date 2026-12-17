@@ -12,7 +12,7 @@ Explorer, or some other window does. Your words vanish, or worse, they press tha
 When the keys you type would go nowhere, Focus Guard:
 
 1. **catches them**, so they don't land in the wrong place;
-2. **says out loud:** "Outside. Click to stay.";
+2. **says out loud:** "Out. Click.";
 3. **waits 4 seconds.** Click any mouse button to stay where you are: what you typed is kept, typed into the text box you clicked, or put on the clipboard if you clicked no text box (paste it with Command V) ("Staying.", and it stays quiet until you go
    back to VS Code yourself);
 4. if you don't click, it **brings VS Code to the front, puts the cursor in Claude Code**, and **types what you typed**
