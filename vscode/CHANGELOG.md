@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.6
+- Shorter voice: "Out. Click." (was "Outside. Click to stay.")
+- Mac: the keyboard no longer waits on another app. The check for a text box moved off the key path; it could make typing hang.
+- Click to stay waits up to 6 seconds for the text box you clicked (Chrome, Facebook), then types what you typed into it.
+
 ## 1.1.5
 - Click to stay keeps what you typed: it is typed into the text box you clicked, or put on the clipboard (Command V / Control V) if you clicked no text box.
 
