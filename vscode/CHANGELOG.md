@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.1.8
+- A click to stay says nothing: no "Staying." The wren stops at once.
+
 ## 1.1.7
 - Mac: when focus is outside, the Musician Wren (number 1 in BIG SCREEN Birds of the World) sings for 2 seconds instead of a voice.
 

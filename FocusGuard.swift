@@ -241,7 +241,7 @@ func stayHere() {
     buffer.removeAll()
     resting = true
     stopOutside()
-    if text.isEmpty { synth.startSpeaking("Staying."); return }
+    if text.isEmpty { return }                      // (silent: a click to stay says nothing)
     stayID += 1
     let myID = stayID
     // once the click has landed, a full answer (asked off the keyboard path, so typing never waits on it)
@@ -258,11 +258,9 @@ func stayHere() {
             if stayID != myID { return }
             if inBox {
                 typeText(text)
-                synth.startSpeaking("Staying.")
             } else {
                 NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString(text, forType: .string)
-                synth.startSpeaking("Staying. Command V pastes it.")
+                NSPasteboard.general.setString(text, forType: .string)   // (silent: Command V pastes it)
             }
         }
     }
