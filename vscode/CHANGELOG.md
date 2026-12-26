@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.1.7
+- Mac: when focus is outside, the Musician Wren (number 1 in BIG SCREEN Birds of the World) sings for 2 seconds instead of a voice.
+
 ## 1.1.6
 - Shorter voice: "Out. Click." (was "Outside. Click to stay.")
 - Mac: the keyboard no longer waits on another app. The check for a text box moved off the key path; it could make typing hang.
