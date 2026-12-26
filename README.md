@@ -1,6 +1,8 @@
 # Focus Guard
 
-**Typing into nothing? Focus Guard tells you, and puts you back in Claude Code.**
+**Typing into nothing? A bird sings, and Focus Guard puts you back in Claude Code.** Free.
+
+🐦 New in 1.1.7: the Musician Wren (uirapuru), number 1 in [BIG SCREEN Birds of the World](https://aikellogg.com/birds/), sings instead of a voice (Mac). Works with Claude Code in the VS Code terminal and with the Claude Code extension.
 
 > ### ⌃⌥F turns Focus Guard off and on
 > **Control + Option + F** (Mac), any time. Or click **Focus: ON ⌃⌥F** in the menu bar, top right.
