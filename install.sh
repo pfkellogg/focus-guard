@@ -23,17 +23,19 @@ WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd || true)"
 if [ -n "$HERE" ] && [ -f "$HERE/FocusGuard.swift" ]; then
-  cp "$HERE/FocusGuard.swift" "$HERE/Info.plist" "$WORK/"
+  cp "$HERE/FocusGuard.swift" "$HERE/Info.plist" "$HERE/bird.m4a" "$WORK/" 2>/dev/null || cp "$HERE/FocusGuard.swift" "$HERE/Info.plist" "$WORK/"
 else
   say_step "Downloading the source"
   curl -fsSL "$REPO/FocusGuard.swift" -o "$WORK/FocusGuard.swift"
   curl -fsSL "$REPO/Info.plist" -o "$WORK/Info.plist"
+  curl -fsSL "$REPO/bird.m4a" -o "$WORK/bird.m4a" || true
 fi
 
 say_step "Building (Apple chip and Intel)"
 APP="$WORK/$APP_NAME"
 mkdir -p "$APP/Contents/MacOS"
 cp "$WORK/Info.plist" "$APP/Contents/Info.plist"
+if [ -f "$WORK/bird.m4a" ]; then mkdir -p "$APP/Contents/Resources"; cp "$WORK/bird.m4a" "$APP/Contents/Resources/"; fi
 swiftc -O -target arm64-apple-macos13.0 -o "$WORK/fg-arm64" "$WORK/FocusGuard.swift" 2>/dev/null
 swiftc -O -target x86_64-apple-macos13.0 -o "$WORK/fg-x86_64" "$WORK/FocusGuard.swift" 2>/dev/null
 lipo -create "$WORK/fg-arm64" "$WORK/fg-x86_64" -output "$APP/Contents/MacOS/FocusGuard"

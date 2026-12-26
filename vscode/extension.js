@@ -63,6 +63,8 @@ async function macBuild(app) {
       fs.mkdirSync(path.join(app, "Contents/MacOS"), { recursive: true });
       fs.copyFileSync(path.join(extPath, "mac/Info.plist"), path.join(app, "Contents/Info.plist"));
       fs.copyFileSync(bin, path.join(app, "Contents/MacOS/FocusGuard"));
+      const bird = path.join(extPath, "mac/bird.m4a");
+      if (fs.existsSync(bird)) { fs.mkdirSync(path.join(app, "Contents/Resources"), { recursive: true }); fs.copyFileSync(bird, path.join(app, "Contents/Resources/bird.m4a")); }
       fs.chmodSync(path.join(app, "Contents/MacOS/FocusGuard"), 0o755);
       await run("/usr/bin/codesign", ["--force", "--deep", "-s", "-", app]);
       // a new build is a new app to macOS: clear any old switch so it is asked for fresh

@@ -69,6 +69,22 @@ var paused = false
 var statusItem: NSStatusItem?
 var warnedApp: String? = nil
 let synth = NSSpeechSynthesizer()
+// When focus is outside: the song of the Musician Wren (uirapuru), number 1 in BIG SCREEN Birds of the World,
+// instead of a voice. bird.m4a sits in the app's Resources (recording: Niels Krabbe, CC BY-SA 4.0, xeno-canto
+// XC242525 via Wikimedia Commons). Without it, the voice says the old words.
+let birdSound: NSSound? = {
+    let candidates = [Bundle.main.url(forResource: "bird", withExtension: "m4a"),
+                      URL(fileURLWithPath: CommandLine.arguments[0]).deletingLastPathComponent()
+                        .appendingPathComponent("../Resources/bird.m4a").standardized]
+    for case let u? in candidates where FileManager.default.fileExists(atPath: u.path) {
+        if let s = NSSound(contentsOf: u, byReference: false) { return s }
+    }
+    return nil
+}()
+func sayOutside() {
+    if let b = birdSound { b.stop(); b.currentTime = 0; b.play() } else { synth.startSpeaking(message) }
+}
+func stopOutside() { birdSound?.stop(); synth.stopSpeaking() }
 var lastSpoken = Date.distantPast
 var buffer: [String] = []                           // keys caught while moving focus
 var moving = false
@@ -204,7 +220,7 @@ var warning = false                                 // true only while it waits 
 func warnThenMove() {
     if Date().timeIntervalSince(lastSpoken) > 4 {
         lastSpoken = Date()
-        synth.startSpeaking(message)
+        sayOutside()
     }
     pendingID += 1
     warning = true
@@ -224,7 +240,7 @@ func stayHere() {
     let text = buffer.joined()
     buffer.removeAll()
     resting = true
-    synth.stopSpeaking()
+    stopOutside()
     if text.isEmpty { synth.startSpeaking("Staying."); return }
     stayID += 1
     let myID = stayID
